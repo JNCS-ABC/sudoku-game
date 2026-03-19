@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数独游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .difficulty {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .difficulty button {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background-color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .difficulty button.active {
+            background-color: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+        
+        .btn-secondary {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #da190b;
+        }
+        
+        .btn-solve {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        .btn-solve:hover {
+            background-color: #1976D2;
+        }
+        
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 1px;
+            background-color: #333;
+            margin: 20px 0;
+            border: 3px solid #333;
+            border-radius: 5px;
+        }
+        
+        .sudoku-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .sudoku-cell:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .sudoku-cell.fixed {
+            background-color: #f9f9f9;
+            color: #333;
+            cursor: default;
+        }
+        
+        .sudoku-cell.selected {
+            background-color: #e3f2fd;
+        }
+        
+        .sudoku-cell.error {
+            background-color: #ffebee;
+            color: #d32f2f;
+        }
+        
+        .sudoku-cell.note {
+            font-size: 10px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 2px;
+        }
+        
+        .note-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+        
+        .note-number.active {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .number-btn {
+            aspect-ratio: 1;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background-color: white;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .number-btn:hover {
+            background-color: #f0f0f0;
+            border-color: #4CAF50;
+        }
+        
+        .number-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .status.success {
+            color: #4CAF50;
+        }
+        
+        .status.error {
+            color: #f44336;
+        }
+        
+        .status.info {
+            color: #2196F3;
+        }
+        
+        /* 3x3 区块边框 */
+        .sudoku-cell:nth-child(3n) {
+            border-right: 2px solid #333;
+        }
+        
+        .sudoku-cell:nth-child(9n) {
+            border-right: none;
+        }
+        
+        .sudoku-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #333;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .sudoku-cell {
+                font-size: 16px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .difficulty,
+            .actions {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>数独游戏</h1>
+        
+        <div class="controls">
+            <div class="difficulty">
+                <button data-difficulty="empty" id="empty-board">空白棋盘</button>
+                <button class="active" data-difficulty="easy">简单</button>
+                <button data-difficulty="medium">中等</button>
+                <button data-difficulty="hard">困难</button>
+            </div>
+            <div class="actions">
+                <button class="btn btn-primary" id="new-game">新游戏</button>
+                <button class="btn btn-solve" id="solve">求解</button>
+                <button class="btn btn-secondary" id="clear">清除</button>
+            </div>
+        </div>
+        
+        <div class="sudoku-grid" id="sudoku-grid"></div>
+        
+        <div class="number-pad" id="number-pad">
+            <button class="number-btn" data-number="1">1</button>
+            <button class="number-btn" data-number="2">2</button>
+            <button class="number-btn" data-number="3">3</button>
+            <button class="number-btn" data-number="4">4</button>
+            <button class="number-btn" data-number="5">5</button>
+            <button class="number-btn" data-number="6">6</button>
+            <button class="number-btn" data-number="7">7</button>
+            <button class="number-btn" data-number="8">8</button>
+            <button class="number-btn" data-number="9">9</button>
+            <button class="number-btn" data-number="0">清除</button>
+        </div>
+        
+        <div class="status" id="status">准备开始游戏</div>
+    </div>
+    
+    <script>
+        class SudokuGame {
+            constructor() {
+                this.grid = Array(9).fill().map(() => Array(9).fill(0));
+                this.solution = Array(9).fill().map(() => Array(9).fill(0));
+                this.userInput = Array(9).fill().map(() => Array(9).fill(false));
+                this.selectedCell = null;
+                this.difficulty = 'easy';
+                this.notes = Array(9).fill().map(() => Array(9).fill().map(() => Array(10).fill(false)));
+                this.init();
+            }
+            
+            init() {
+                this.createGrid();
+                this.bindEvents();
+                this.newGame();
+            }
+            
+            createGrid() {
+                const gridElement = document.getElementById('sudoku-grid');
+                gridElement.innerHTML = '';
+                
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('sudoku-cell');
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        gridElement.appendChild(cell);
+                    }
+                }
+            }
+            
+            bindEvents() {
+                // 单元格点击事件
+                document.querySelectorAll('.sudoku-cell').forEach(cell => {
+                    cell.addEventListener('click', (e) => {
+                        this.selectCell(e.target);
+                    });
+                });
+                
+                // 数字键盘点击事件
+                document.querySelectorAll('.number-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const number = parseInt(e.target.dataset.number);
+                        this.enterNumber(number);
+                    });
+                });
+                
+                // 难度选择事件
+                document.querySelectorAll('.difficulty button').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.difficulty button').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.difficulty = e.target.dataset.difficulty;
+                        this.newGame();
+                    });
+                });
+                
+                // 新游戏按钮
+                document.getElementById('new-game').addEventListener('click', () => {
+                    this.newGame();
+                });
+                
+                // 求解按钮
+                document.getElementById('solve').addEventListener('click', () => {
+                    this.solveCurrentGrid();
+                });
+                
+                // 清除按钮
+                document.getElementById('clear').addEventListener('click', () => {
+                    this.clearGrid();
+                });
+                
+                // 键盘事件
+                document.addEventListener('keydown', (e) => {
+                    if (e.key >= '0' && e.key <= '9') {
+                        this.enterNumber(parseInt(e.key));
+                    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                        this.enterNumber(0);
+                    } else if (e.key === 'ArrowUp' && this.selectedCell) {
+                        const row = parseInt(this.selectedCell.dataset.row) - 1;
+                        if (row >= 0) {
+                            this.selectCell(document.querySelector(`[data-row="${row}"][data-col="${this.selectedCell.dataset.col}"]`));
+                        }
+                    } else if (e.key === 'ArrowDown' && this.selectedCell) {
+                        const row = parseInt(this.selectedCell.dataset.row) + 1;
+                        if (row < 9) {
+                            this.selectCell(document.querySelector(`[data-row="${row}"][data-col="${this.selectedCell.dataset.col}"]`));
+                        }
+                    } else if (e.key === 'ArrowLeft' && this.selectedCell) {
+                        const col = parseInt(this.selectedCell.dataset.col) - 1;
+                        if (col >= 0) {
+                            this.selectCell(document.querySelector(`[data-row="${this.selectedCell.dataset.row}"][data-col="${col}"]`));
+                        }
+                    } else if (e.key === 'ArrowRight' && this.selectedCell) {
+                        const col = parseInt(this.selectedCell.dataset.col) + 1;
+                        if (col < 9) {
+                            this.selectCell(document.querySelector(`[data-row="${this.selectedCell.dataset.row}"][data-col="${col}"]`));
+                        }
+                    }
+                });
+            }
+            
+            selectCell(cell) {
+                // 移除之前的选中状态
+                if (this.selectedCell) {
+                    this.selectedCell.classList.remove('selected');
+                }
+                
+                // 设置新的选中状态
+                this.selectedCell = cell;
+                cell.classList.add('selected');
+            }
+            
+            enterNumber(number) {
+                if (!this.selectedCell) return;
+                
+                const row = parseInt(this.selectedCell.dataset.row);
+                const col = parseInt(this.selectedCell.dataset.col);
+                
+                // 固定单元格不能修改
+                if (this.grid[row][col] !== 0 && this.solution[row][col] === this.grid[row][col]) {
+                    return;
+                }
+                
+                if (number === 0) {
+                    // 清除单元格
+                    this.grid[row][col] = 0;
+                    this.userInput[row][col] = false;
+                    this.updateCellDisplay(row, col);
+                } else {
+                    // 在空白棋盘模式下，允许用户自由填数
+                    if (this.difficulty === 'empty' || this.isValidMove(row, col, number)) {
+                        this.grid[row][col] = number;
+                        this.userInput[row][col] = true;
+                        this.updateCellDisplay(row, col);
+                        if (this.difficulty !== 'empty') {
+                            this.checkCompletion();
+                        }
+                    } else {
+                        // 显示错误
+                        this.selectedCell.classList.add('error');
+                        setTimeout(() => {
+                            this.selectedCell.classList.remove('error');
+                        }, 500);
+                    }
+                }
+            }
+            
+            isValidMove(row, col, number) {
+                // 检查行
+                for (let i = 0; i < 9; i++) {
+                    if (this.grid[row][i] === number && i !== col) {
+                        return false;
+                    }
+                }
+                
+                // 检查列
+                for (let i = 0; i < 9; i++) {
+                    if (this.grid[i][col] === number && i !== row) {
+                        return false;
+                    }
+                }
+                
+                // 检查3x3区块
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        const r = boxRow + i;
+                        const c = boxCol + j;
+                        if (this.grid[r][c] === number && (r !== row || c !== col)) {
+                            return false;
+                        }
+                    }
+                }
+                
+                return true;
+            }
+            
+            updateCellDisplay(row, col, isSolved = false) {
+                const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                if (this.grid[row][col] === 0) {
+                    cell.textContent = '';
+                    cell.style.color = '';
+                } else {
+                    cell.textContent = this.grid[row][col];
+                    if (isSolved && !this.userInput[row][col]) {
+                        cell.style.color = '#2196F3';
+                    } else {
+                        cell.style.color = '';
+                    }
+                }
+                
+                // 检查是否为固定单元格
+                if (this.solution[row][col] === this.grid[row][col] && this.grid[row][col] !== 0) {
+                    cell.classList.add('fixed');
+                } else {
+                    cell.classList.remove('fixed');
+                }
+            }
+            
+            newGame() {
+                if (this.difficulty === 'empty') {
+                    // 创建空白棋盘
+                    this.grid = Array(9).fill().map(() => Array(9).fill(0));
+                    this.solution = Array(9).fill().map(() => Array(9).fill(0));
+                } else {
+                    // 生成数独
+                    this.generateSudoku();
+                    
+                    // 根据难度移除数字
+                    this.removeNumbers();
+                }
+                
+                // 重置用户输入标记
+                this.userInput = Array(9).fill().map(() => Array(9).fill(false));
+                
+                // 更新显示
+                this.updateGridDisplay();
+                
+                // 重置状态
+                document.getElementById('status').textContent = this.difficulty === 'empty' ? '空白棋盘已准备好，开始填数吧！' : '游戏开始！';
+                document.getElementById('status').className = 'status';
+                this.selectedCell = null;
+                document.querySelectorAll('.sudoku-cell').forEach(cell => {
+                    cell.classList.remove('selected');
+                });
+            }
+            
+            generateSudoku() {
+                // 清空网格
+                this.grid = Array(9).fill().map(() => Array(9).fill(0));
+                
+                // 填充对角线的3x3区块
+                for (let i = 0; i < 9; i += 3) {
+                    this.fillBox(i, i);
+                }
+                
+                // 解决数独
+                this.solveSudoku(this.grid);
+                
+                // 保存解决方案
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        this.solution[i][j] = this.grid[i][j];
+                    }
+                }
+            }
+            
+            fillBox(row, col) {
+                const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                this.shuffleArray(nums);
+                
+                let index = 0;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        this.grid[row + i][col + j] = nums[index++];
+                    }
+                }
+            }
+            
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            solveSudoku(grid) {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (grid[row][col] === 0) {
+                            const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                            this.shuffleArray(nums);
+                            
+                            for (let num of nums) {
+                                if (this.isValidMoveInGrid(grid, row, col, num)) {
+                                    grid[row][col] = num;
+                                    if (this.solveSudoku(grid)) {
+                                        return true;
+                                    }
+                                    grid[row][col] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            
+            isValidMoveInGrid(grid, row, col, number) {
+                // 检查行
+                for (let i = 0; i < 9; i++) {
+                    if (grid[row][i] === number) {
+                        return false;
+                    }
+                }
+                
+                // 检查列
+                for (let i = 0; i < 9; i++) {
+                    if (grid[i][col] === number) {
+                        return false;
+                    }
+                }
+                
+                // 检查3x3区块
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (grid[boxRow + i][boxCol + j] === number) {
+                            return false;
+                        }
+                    }
+                }
+                
+                return true;
+            }
+            
+            removeNumbers() {
+                let cellsToRemove = 0;
+                switch (this.difficulty) {
+                    case 'easy':
+                        cellsToRemove = 40;
+                        break;
+                    case 'medium':
+                        cellsToRemove = 50;
+                        break;
+                    case 'hard':
+                        cellsToRemove = 60;
+                        break;
+                }
+                
+                while (cellsToRemove > 0) {
+                    const row = Math.floor(Math.random() * 9);
+                    const col = Math.floor(Math.random() * 9);
+                    
+                    if (this.grid[row][col] !== 0) {
+                        this.grid[row][col] = 0;
+                        cellsToRemove--;
+                    }
+                }
+            }
+            
+            updateGridDisplay(isSolved = false) {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        this.updateCellDisplay(row, col, isSolved);
+                    }
+                }
+            }
+            
+            clearGrid() {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.solution[row][col] !== this.grid[row][col]) {
+                            this.grid[row][col] = 0;
+                            this.updateCellDisplay(row, col);
+                        }
+                    }
+                }
+            }
+            
+            checkCompletion() {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.grid[row][col] === 0) {
+                            return;
+                        }
+                    }
+                }
+                
+                // 检查是否所有数字都正确
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.grid[row][col] !== this.solution[row][col]) {
+                            document.getElementById('status').textContent = '游戏结束，但有错误！';
+                            document.getElementById('status').className = 'status error';
+                            return;
+                        }
+                    }
+                }
+                
+                // 游戏完成
+                document.getElementById('status').textContent = '恭喜你完成了数独！';
+                document.getElementById('status').className = 'status success';
+            }
+            
+            solveCurrentGrid() {
+                // 创建当前网格的副本
+                const currentGrid = Array(9).fill().map((row, i) => this.grid[i].slice());
+                
+                // 尝试求解
+                if (this.solveSudoku(currentGrid)) {
+                    // 求解成功，更新网格
+                    this.grid = currentGrid;
+                    // 保存解决方案
+                    for (let i = 0; i < 9; i++) {
+                        for (let j = 0; j < 9; j++) {
+                            this.solution[i][j] = this.grid[i][j];
+                        }
+                    }
+                    this.updateGridDisplay(true);
+                    document.getElementById('status').textContent = '数独已求解！';
+                    document.getElementById('status').className = 'status success';
+                } else {
+                    // 求解失败
+                    document.getElementById('status').textContent = '滚';
+                    document.getElementById('status').className = 'status error';
+                }
+            }
+        }
+        
+        // 初始化游戏
+        new SudokuGame();
+    </script>
+</body>
+</html>
